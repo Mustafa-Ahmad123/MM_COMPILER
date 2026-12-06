@@ -1,5 +1,6 @@
 from compiler.icg import TACGenerator, format_quadruples, format_tac
 from compiler.lexer import Lexer
+from compiler.optimizer import CodeOptimizer
 from compiler.parser import (
     CLR1Parser,
     LALR1Parser,
@@ -104,6 +105,21 @@ WHILE (x > 0) {
 DO {
     x = x + 1;
 } WHILE (x < 5);
+"""
+
+MM_OPT_SAMPLE = """
+INTEGER a = 2 + 3;
+INTEGER b = a;
+INTEGER c = (b + 1) + (b + 1);
+INTEGER unused = 99 * 0;
+INTEGER k = 10;
+INTEGER i = 0;
+WHILE (i < 3) {
+    INTEGER inv = k * 2;
+    OUTPUT(inv + i);
+    i = i + 1;
+}
+OUTPUT(c);
 """
 
 
@@ -279,6 +295,15 @@ def run_icg():
     print(format_quadruples(instructions))
 
 
+def run_optimization():
+    run_section("14. CODE OPTIMIZATION (PHASE 6)")
+    ast = ASTBuilder(Lexer(MM_OPT_SAMPLE).get_tokens()).build()
+    instructions = TACGenerator().generate(ast)
+    opt = CodeOptimizer()
+    original, optimized, blocks, edges, report = opt.optimize(instructions)
+    print(opt.format_report(original, optimized, blocks, edges, report))
+
+
 def run_all():
     run_lexer()
     run_recursive_descent()
@@ -291,6 +316,7 @@ def run_all():
     run_sdd_and_sdt()
     run_semantic_analysis()
     run_icg()
+    run_optimization()
 
 
 def main():
@@ -306,7 +332,8 @@ def main():
         "9": run_sdd_and_sdt,
         "10": run_semantic_analysis,
         "11": run_icg,
-        "12": run_all,
+        "12": run_optimization,
+        "13": run_all,
     }
 
     while True:
@@ -324,16 +351,17 @@ def main():
         print("  9.  SDD / SDT: S-Attributed & L-Attributed (Phase 4)")
         print("  10. Symbol Table, Type Checking & Semantic Errors (Phase 4)")
         print("  11. Intermediate Code Generation: TAC (Phase 5)")
-        print("  12. Run All Phases")
+        print("  12. Code Optimization & CFG (Phase 6)")
+        print("  13. Run All Phases")
         print("  0.  Exit")
 
-        choice = input("\nEnter your choice (0-12): ").strip()
+        choice = input("\nEnter your choice (0-13): ").strip()
         if choice == "0":
             print("Exiting.")
             break
         action = actions.get(choice)
         if action is None:
-            print("Invalid choice. Please enter a number between 0 and 12.")
+            print("Invalid choice. Please enter a number between 0 and 13.")
         else:
             action()
             try:
