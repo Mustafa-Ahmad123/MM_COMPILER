@@ -35,33 +35,33 @@ class ShiftReduceParser:
 
         norm = ["id" if s == "num" else s for s in symbols]
         stack = []
-        idx = 0
+        pos = 0
         steps = []
         errors = []
 
         while True:
-            lookahead = norm[idx]
+            lookahead = norm[pos]
 
             # Try reducing as long as a valid handle is on top of stack
             handle = self._find_handle(stack, lookahead)
             if handle is not None:
                 i, j = handle
                 stack = stack[:-len(j)] + [i]
-                steps.append((" ".join(stack), " ".join(norm[idx:]), f"REDUCE {i} -> {' '.join(j)}"))
+                steps.append((" ".join(stack), " ".join(norm[pos:]), f"REDUCE {i} -> {' '.join(j)}"))
                 continue
 
             if stack == [self.grammar.start_symbol] and lookahead == EOF_SYMBOL:
-                steps.append((" ".join(stack), " ".join(norm[idx:]), "ACCEPT"))
+                steps.append((" ".join(stack), " ".join(norm[pos:]), "ACCEPT"))
                 break
 
             if lookahead != EOF_SYMBOL:
                 stack.append(lookahead)
-                idx += 1
-                steps.append((" ".join(stack), " ".join(norm[idx:]), f"SHIFT '{lookahead}'"))
+                pos += 1
+                steps.append((" ".join(stack), " ".join(norm[pos:]), f"SHIFT '{lookahead}'"))
             else:
                 msg = f"Shift-Reduce Syntax Error: cannot reduce stack {stack}"
                 errors.append(msg)
-                steps.append((" ".join(stack), " ".join(norm[idx:]), f"ERROR: {msg}"))
+                steps.append((" ".join(stack), " ".join(norm[pos:]), f"ERROR: {msg}"))
                 break
 
         if trace:

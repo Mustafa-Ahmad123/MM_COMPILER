@@ -158,11 +158,11 @@ class BaseLRParser:
         self.terminals = []
         self.non_terminals = []
 
-    def _set_action(self, state_id, terminal, value):
-        key = (state_id, terminal)
+    def _set_action(self, i, terminal, value):
+        key = (i, terminal)
         if key in self.action and self.action[key] != value:
             self.conflicts.append(
-                f"{self.name} conflict at state {state_id}, '{terminal}': "
+                f"{self.name} conflict at state {i}, '{terminal}': "
                 f"{self.action[key]} vs {value}"
             )
             # Prefer shift over reduce on shift-reduce conflict
@@ -182,13 +182,13 @@ class BaseLRParser:
         norm = ["id" if s == "num" else s for s in symbols]
         state_stack = [0]
         sym_stack = []
-        idx = 0
+        i = 0
         steps = []
         errors = []
 
         while True:
             state = state_stack[-1]
-            lookahead = norm[idx]
+            lookahead = norm[i]
             act = self.action.get((state, lookahead))
 
             if act is None:
@@ -198,16 +198,16 @@ class BaseLRParser:
                     f"expected one of {expected}"
                 )
                 errors.append(msg)
-                steps.append((str(state_stack), " ".join(norm[idx:]), f"ERROR: {msg}"))
+                steps.append((str(state_stack), " ".join(norm[i:]), f"ERROR: {msg}"))
                 break
 
             kind = act[0]
             if kind == "shift":
                 next_state = act[1]
-                steps.append((str(state_stack), " ".join(norm[idx:]), f"SHIFT {next_state}"))
+                steps.append((str(state_stack), " ".join(norm[i:]), f"SHIFT {next_state}"))
                 sym_stack.append(lookahead)
                 state_stack.append(next_state)
-                idx += 1
+                i += 1
             elif kind == "reduce":
                 prod_idx = act[1]
                 head, body = self.prods[prod_idx]
@@ -219,14 +219,14 @@ class BaseLRParser:
                 if goto_state is None:
                     msg = f"{self.name} Error: missing GOTO({top_state}, {head})"
                     errors.append(msg)
-                    steps.append((str(state_stack), " ".join(norm[idx:]), f"ERROR: {msg}"))
+                    steps.append((str(state_stack), " ".join(norm[i:]), f"ERROR: {msg}"))
                     break
                 sym_stack.append(head)
                 state_stack.append(goto_state)
                 body_str = " ".join(body) if body else EPSILON
-                steps.append((str(state_stack), " ".join(norm[idx:]), f"REDUCE {head} -> {body_str}"))
+                steps.append((str(state_stack), " ".join(norm[i:]), f"REDUCE {head} -> {body_str}"))
             elif kind == "accept":
-                steps.append((str(state_stack), " ".join(norm[idx:]), "ACCEPT"))
+                steps.append((str(state_stack), " ".join(norm[i:]), "ACCEPT"))
                 break
 
         if trace:

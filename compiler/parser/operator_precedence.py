@@ -76,51 +76,51 @@ class OperatorPrecedenceParser:
         ]
 
         stack = [EOF_SYMBOL]
-        idx = 0
+        i = 0
         steps = []
         errors = []
 
         while True:
             top_term = next(s for s in reversed(stack) if s != "E")
-            lookahead = norm[idx]
+            lookahead = norm[i]
 
             if lookahead not in OPERATORS:
                 msg = f"Operator Precedence Error: unexpected symbol '{lookahead}'"
                 errors.append(msg)
-                steps.append((" ".join(stack), " ".join(norm[idx:]), f"ERROR: {msg}"))
+                steps.append((" ".join(stack), " ".join(norm[i:]), f"ERROR: {msg}"))
                 break
 
             if top_term == EOF_SYMBOL and lookahead == EOF_SYMBOL:
-                steps.append((" ".join(stack), " ".join(norm[idx:]), "ACCEPT"))
+                steps.append((" ".join(stack), " ".join(norm[i:]), "ACCEPT"))
                 break
 
             rel = self.table.get((top_term, lookahead))
             if rel in ("<", "="):
-                steps.append((" ".join(stack), " ".join(norm[idx:]), f"SHIFT '{lookahead}' ({rel})"))
+                steps.append((" ".join(stack), " ".join(norm[i:]), f"SHIFT '{lookahead}' ({rel})"))
                 stack.append(lookahead)
-                idx += 1
+                i += 1
             elif rel == ">":
                 # Reduce handle on top of stack
                 if stack[-1] == "id":
                     stack.pop()
                     stack.append("E")
-                    steps.append((" ".join(stack), " ".join(norm[idx:]), "REDUCE E -> id"))
+                    steps.append((" ".join(stack), " ".join(norm[i:]), "REDUCE E -> id"))
                 elif len(stack) >= 3 and stack[-3:] == ["(", "E", ")"]:
                     stack[-3:] = ["E"]
-                    steps.append((" ".join(stack), " ".join(norm[idx:]), "REDUCE E -> ( E )"))
+                    steps.append((" ".join(stack), " ".join(norm[i:]), "REDUCE E -> ( E )"))
                 elif len(stack) >= 3 and stack[-3] == "E" and stack[-2] in ("+", "-", "*", "/", "%") and stack[-1] == "E":
                     op = stack[-2]
                     stack[-3:] = ["E"]
-                    steps.append((" ".join(stack), " ".join(norm[idx:]), f"REDUCE E -> E {op} E"))
+                    steps.append((" ".join(stack), " ".join(norm[i:]), f"REDUCE E -> E {op} E"))
                 else:
                     msg = f"Operator Precedence Error: invalid handle near '{lookahead}'"
                     errors.append(msg)
-                    steps.append((" ".join(stack), " ".join(norm[idx:]), f"ERROR: {msg}"))
+                    steps.append((" ".join(stack), " ".join(norm[i:]), f"ERROR: {msg}"))
                     break
             else:
                 msg = f"Operator Precedence Error: invalid pair ({top_term}, {lookahead})"
                 errors.append(msg)
-                steps.append((" ".join(stack), " ".join(norm[idx:]), f"ERROR: {msg}"))
+                steps.append((" ".join(stack), " ".join(norm[i:]), f"ERROR: {msg}"))
                 break
 
         accepted = len(errors) == 0 and stack == [EOF_SYMBOL, "E"]

@@ -206,11 +206,11 @@ class Grammar:
             changed = False
             for i, j in self.productions.items():
                 for rule in j:
-                    for idx in range(len(rule)):
-                        sym = rule[idx]
+                    for k in range(len(rule)):
+                        sym = rule[k]
                         if sym not in nts:
                             continue
-                        beta = rule[idx + 1:]
+                        beta = rule[k + 1:]
                         first_beta = self.first_of_sequence(beta, first_sets)
 
                         before = len(follow[sym])

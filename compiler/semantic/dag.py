@@ -9,11 +9,11 @@ from compiler.semantic.ast_builder import (
 
 
 class DAGNode:
-    def __init__(self, node_id, label, left_id=None, right_id=None):
-        self.node_id = node_id
+    def __init__(self, num, label, left=None, right=None):
+        self.num = num
         self.label = label
-        self.left_id = left_id
-        self.right_id = right_id
+        self.left = left
+        self.right = right
 
 
 class DAGBuilder:
@@ -24,16 +24,16 @@ class DAGBuilder:
         self.lookup = {}
         self.reused_count = 0
 
-    def _get_or_create(self, label, left_id=None, right_id=None):
-        key = (label, left_id, right_id)
+    def _get_or_create(self, label, left=None, right=None):
+        key = (label, left, right)
         if key in self.lookup:
             self.reused_count += 1
             return self.lookup[key]
 
-        node_id = len(self.nodes) + 1
-        self.nodes.append(DAGNode(node_id, label, left_id, right_id))
-        self.lookup[key] = node_id
-        return node_id
+        num = len(self.nodes) + 1
+        self.nodes.append(DAGNode(num, label, left, right))
+        self.lookup[key] = num
+        return num
 
     def build_expr(self, expr_node):
         if isinstance(expr_node, LiteralNode):
@@ -41,20 +41,20 @@ class DAGBuilder:
         if isinstance(expr_node, VarNode):
             return self._get_or_create(expr_node.name)
         if isinstance(expr_node, UnaryOpNode):
-            child_id = self.build_expr(expr_node.operand)
-            return self._get_or_create(f"u{expr_node.op}", child_id, None)
+            child = self.build_expr(expr_node.operand)
+            return self._get_or_create(f"u{expr_node.op}", child, None)
         if isinstance(expr_node, BinaryOpNode):
-            left_id = self.build_expr(expr_node.left)
-            right_id = self.build_expr(expr_node.right)
-            return self._get_or_create(expr_node.op, left_id, right_id)
+            left = self.build_expr(expr_node.left)
+            right = self.build_expr(expr_node.right)
+            return self._get_or_create(expr_node.op, left, right)
         return self._get_or_create(type(expr_node).__name__)
 
     def format_dag(self):
         lines = [f"  {'ID':<4} | {'OP / LEAF':<12} | {'LEFT':<6} | RIGHT"]
         lines.append("  " + "-" * 40)
         for n in self.nodes:
-            left_s = f"#{n.left_id}" if n.left_id is not None else "-"
-            right_s = f"#{n.right_id}" if n.right_id is not None else "-"
-            lines.append(f"  #{n.node_id:<3} | {n.label:<12} | {left_s:<6} | {right_s}")
+            left_s = f"#{n.left}" if n.left is not None else "-"
+            right_s = f"#{n.right}" if n.right is not None else "-"
+            lines.append(f"  #{n.num:<3} | {n.label:<12} | {left_s:<6} | {right_s}")
         lines.append(f"  Common subexpressions eliminated (reused nodes): {self.reused_count}")
         return "\n".join(lines)

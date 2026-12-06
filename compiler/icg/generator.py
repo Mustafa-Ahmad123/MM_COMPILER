@@ -69,9 +69,9 @@ class TACGenerator:
         if isinstance(node, ArrayDeclNode):
             size_val = self.gen_expr(node.size_expr)
             self.emit("ARRAY_DECL", node.elem_type, size_val, node.name)
-            for idx in range(len(node.init_list)):
-                elem_val = self.gen_expr(node.init_list[idx])
-                self.emit("[]=", str(idx), elem_val, node.name)
+            for i in range(len(node.init_list)):
+                elem_val = self.gen_expr(node.init_list[i])
+                self.emit("[]=", str(i), elem_val, node.name)
             return None
 
         if isinstance(node, AssignNode):

@@ -19,19 +19,19 @@ class LR0Parser(BaseLRParser):
     def _build_table(self, aug_start, transitions):
         all_terms = self.terminals + [EOF_SYMBOL]
 
-        for (state_id, sym), target in transitions.items():
+        for (i, sym), target in transitions.items():
             if sym in self.terminals:
-                self._set_action(state_id, sym, ("shift", target))
+                self._set_action(i, sym, ("shift", target))
             elif sym in self.non_terminals:
-                self.goto[(state_id, sym)] = target
+                self.goto[(i, sym)] = target
 
-        for state_id in range(len(self.states)):
-            items = self.states[state_id]
+        for i in range(len(self.states)):
+            items = self.states[i]
             for prod_idx, dot in items:
                 left, right = self.prods[prod_idx]
                 if dot == len(right):
                     if left == aug_start:
-                        self._set_action(state_id, EOF_SYMBOL, ("accept",))
+                        self._set_action(i, EOF_SYMBOL, ("accept",))
                     else:
                         for t in all_terms:
-                            self._set_action(state_id, t, ("reduce", prod_idx))
+                            self._set_action(i, t, ("reduce", prod_idx))

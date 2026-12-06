@@ -21,15 +21,15 @@ class LALR1Parser(BaseLRParser):
         old_to_new = {}
         merged_states = []
 
-        for old_id in range(len(lr1_states)):
-            items = lr1_states[old_id]
+        for i in range(len(lr1_states)):
+            items = lr1_states[i]
             core = frozenset((prod_idx, dot) for (prod_idx, dot, _) in items)
             if core not in core_to_merged_id:
                 core_to_merged_id[core] = len(merged_states)
                 merged_states.append(set())
-            new_id = core_to_merged_id[core]
-            old_to_new[old_id] = new_id
-            merged_states[new_id].update(items)
+            j = core_to_merged_id[core]
+            old_to_new[i] = j
+            merged_states[j].update(items)
 
         self.states = [frozenset(s) for s in merged_states]
 
@@ -41,12 +41,12 @@ class LALR1Parser(BaseLRParser):
             elif sym in self.non_terminals:
                 self.goto[(src, sym)] = dst
 
-        for state_id in range(len(self.states)):
-            items = self.states[state_id]
+        for i in range(len(self.states)):
+            items = self.states[i]
             for prod_idx, dot, la in items:
                 left, right = self.prods[prod_idx]
                 if dot == len(right):
                     if left == aug_start and la == EOF_SYMBOL:
-                        self._set_action(state_id, EOF_SYMBOL, ("accept",))
+                        self._set_action(i, EOF_SYMBOL, ("accept",))
                     else:
-                        self._set_action(state_id, la, ("reduce", prod_idx))
+                        self._set_action(i, la, ("reduce", prod_idx))

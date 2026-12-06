@@ -44,28 +44,28 @@ class LL1Parser:
             symbols = list(symbols) + [EOF_SYMBOL]
 
         stack = [EOF_SYMBOL, self.grammar.start_symbol]
-        idx = 0
+        i = 0
         nts = set(self.grammar.non_terminals)
         steps = []
         errors = []
 
         while stack:
             top = stack[-1]
-            lookahead = symbols[idx]
+            lookahead = symbols[i]
 
             if top == EOF_SYMBOL and lookahead == EOF_SYMBOL:
-                steps.append((" ".join(stack), " ".join(symbols[idx:]), "ACCEPT"))
+                steps.append((" ".join(stack), " ".join(symbols[i:]), "ACCEPT"))
                 break
 
             if top not in nts:
                 if top == lookahead:
-                    steps.append((" ".join(stack), " ".join(symbols[idx:]), f"MATCH '{lookahead}'"))
+                    steps.append((" ".join(stack), " ".join(symbols[i:]), f"MATCH '{lookahead}'"))
                     stack.pop()
-                    idx += 1
+                    i += 1
                 else:
                     msg = f"LL(1) Syntax Error: expected '{top}', found '{lookahead}'"
                     errors.append(msg)
-                    steps.append((" ".join(stack), " ".join(symbols[idx:]), f"ERROR: {msg}"))
+                    steps.append((" ".join(stack), " ".join(symbols[i:]), f"ERROR: {msg}"))
                     break
             else:
                 prod = self.table.get((top, lookahead))
@@ -76,11 +76,11 @@ class LL1Parser:
                         f"no rule for {top} (expected one of {expected})"
                     )
                     errors.append(msg)
-                    steps.append((" ".join(stack), " ".join(symbols[idx:]), f"ERROR: {msg}"))
+                    steps.append((" ".join(stack), " ".join(symbols[i:]), f"ERROR: {msg}"))
                     break
 
                 rhs_str = " ".join(prod)
-                steps.append((" ".join(stack), " ".join(symbols[idx:]), f"{top} -> {rhs_str}"))
+                steps.append((" ".join(stack), " ".join(symbols[i:]), f"{top} -> {rhs_str}"))
                 stack.pop()
                 if prod != [EPSILON]:
                     for sym in reversed(prod):

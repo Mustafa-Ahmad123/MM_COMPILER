@@ -63,10 +63,10 @@ def format_tac(instructions):
 def format_quadruples(instructions):
     lines = [f"  {'#':<4} | {'OP':<12} | {'ARG1':<12} | {'ARG2':<12} | RESULT"]
     lines.append("  " + "-" * 60)
-    for idx in range(len(instructions)):
-        ins = instructions[idx]
+    for i in range(len(instructions)):
+        ins = instructions[i]
         a1 = str(ins.arg1) if ins.arg1 is not None else "-"
         a2 = str(ins.arg2) if ins.arg2 is not None else "-"
         res = str(ins.result) if ins.result is not None else "-"
-        lines.append(f"  {idx + 1:<4} | {ins.op:<12} | {a1:<12} | {a2:<12} | {res}")
+        lines.append(f"  {i + 1:<4} | {ins.op:<12} | {a1:<12} | {a2:<12} | {res}")
     return "\n".join(lines)

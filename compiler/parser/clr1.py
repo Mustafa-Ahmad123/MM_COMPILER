@@ -17,18 +17,18 @@ class CLR1Parser(BaseLRParser):
         self._build_table(aug_start, transitions)
 
     def _build_table(self, aug_start, transitions):
-        for (state_id, sym), target in transitions.items():
+        for (i, sym), target in transitions.items():
             if sym in self.terminals:
-                self._set_action(state_id, sym, ("shift", target))
+                self._set_action(i, sym, ("shift", target))
             elif sym in self.non_terminals:
-                self.goto[(state_id, sym)] = target
+                self.goto[(i, sym)] = target
 
-        for state_id in range(len(self.states)):
-            items = self.states[state_id]
+        for i in range(len(self.states)):
+            items = self.states[i]
             for prod_idx, dot, la in items:
                 left, right = self.prods[prod_idx]
                 if dot == len(right):
                     if left == aug_start and la == EOF_SYMBOL:
-                        self._set_action(state_id, EOF_SYMBOL, ("accept",))
+                        self._set_action(i, EOF_SYMBOL, ("accept",))
                     else:
-                        self._set_action(state_id, la, ("reduce", prod_idx))
+                        self._set_action(i, la, ("reduce", prod_idx))
