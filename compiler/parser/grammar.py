@@ -9,10 +9,11 @@ class Grammar:
 
     def __init__(self, start_symbol, productions):
         self.start_symbol = start_symbol
-        self.productions = {
-            i: [list(rule) for rule in j]
-            for i, j in productions.items()
-        }
+        self.productions = {}
+        for i, j in productions.items():
+            self.productions[i] = []
+            for rule in j:
+                self.productions[i].append(list(rule))
         self.non_terminals = list(self.productions.keys())
         self.terminals = self._collect_terminals()
 
@@ -37,14 +38,23 @@ class Grammar:
     def eliminate_left_recursion(self):
         """Return a new Grammar with indirect and immediate left recursion removed."""
         nts = list(self.productions.keys())
-        prods = {nt: [list(rhs) for rhs in self.productions[nt]] for nt in nts}
 
+        # Make a copy of productions
+        prods = {}
+        for nt in nts:
+            prods[nt] = []
+            for rule in self.productions[nt]:
+                prods[nt].append(list(rule))
+
+        # Process each non-terminal
         for i in range(len(nts)):
             ai = nts[i]
-            # Substitute indirect left recursion Ai -> Aj gamma (j < i)
+
+            # Step 1: Remove indirect left recursion
             for j in range(i):
                 aj = nts[j]
                 updated = []
+
                 for rule in prods[ai]:
                     if rule and rule[0] == aj:
                         for aj_rule in prods[aj]:
@@ -54,14 +64,22 @@ class Grammar:
                                 updated.append(aj_rule + rule[1:])
                     else:
                         updated.append(rule)
+
                 prods[ai] = updated
 
-            # Eliminate immediate left recursion on Ai
-            alpha = [rule[1:] for rule in prods[ai] if rule and rule[0] == ai]
-            beta = [rule for rule in prods[ai] if not (rule and rule[0] == ai)]
+            # Step 2: Separate alpha and beta
+            alpha = []
+            beta = []
 
+            for rule in prods[ai]:
+                if rule and rule[0] == ai:
+                    alpha.append(rule[1:])
+                else:
+                    beta.append(rule)
+
+            # Step 3: Eliminate immediate left recursion
             if alpha:
-                ai_prime = f"{ai}'"
+                ai_prime = ai + "'"
                 while ai_prime in prods:
                     ai_prime += "'"
 
@@ -71,15 +89,26 @@ class Grammar:
                         new_ai.append([ai_prime])
                     else:
                         new_ai.append(b + [ai_prime])
+
                 prods[ai] = new_ai
 
-                prods[ai_prime] = [a + [ai_prime] for a in alpha] + [[EPSILON]]
+                # Create productions for new non-terminal
+                new_prime_rules = []
+                for a in alpha:
+                    new_prime_rules.append(a + [ai_prime])
+                new_prime_rules.append([EPSILON])
+
+                prods[ai_prime] = new_prime_rules
 
         return Grammar(self.start_symbol, prods)
 
     def left_factor(self):
         """Return a new Grammar with common prefixes factored out."""
-        prods = {i: [list(rule) for rule in j] for i, j in self.productions.items()}
+        prods = {}
+        for i, j in self.productions.items():
+            prods[i] = []
+            for rule in j:
+                prods[i].append(list(rule))
         changed = True
 
         while changed:

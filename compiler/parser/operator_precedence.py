@@ -58,11 +58,10 @@ class OperatorPrecedenceParser:
     """Bottom-up operator precedence parser for arithmetic expressions."""
 
     def __init__(self):
-        self.table = {
-            (op1, op2): build_precedence_relation(op1, op2)
-            for op1 in OPERATORS
-            for op2 in OPERATORS
-        }
+        self.table = {}
+        for op1 in OPERATORS:
+            for op2 in OPERATORS:
+                self.table[(op1, op2)] = build_precedence_relation(op1, op2)
 
     def parse(self, symbols, trace=False):
         """Parse an expression token stream (using 'id' for operands/nums) ending with '$'."""

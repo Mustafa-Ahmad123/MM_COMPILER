@@ -8,11 +8,10 @@ class ShiftReduceParser:
 
     def __init__(self, grammar: Grammar):
         self.grammar = grammar
-        self.rules = [
-            (i, rule)
-            for i, j in grammar.productions.items()
-            for rule in j
-        ]
+        self.rules = []
+        for i, j in grammar.productions.items():
+            for rule in j:
+                self.rules.append((i, rule))
 
     def _find_handle(self, stack, lookahead):
         """Find a matching rule on top of stack, respecting + vs * precedence."""
