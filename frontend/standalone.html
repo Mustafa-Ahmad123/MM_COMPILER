@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MM Compiler Studio</title>
+    <link rel="stylesheet" href="/src/index.css" />
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      (async function () {
+        const res = await fetch("/src/App.tsx");
+        let code = await res.text();
+        code = code
+          .split(/\r?\n/)
+          .filter((line) => !line.trimStart().startsWith("import "))
+          .join("\n");
+        code =
+          "const { useEffect, useMemo, useRef, useState } = React;\n" +
+          code.replace(/export\s+default\s+function\s+App\s*\(/, "function App(") +
+          "\nReactDOM.createRoot(document.getElementById('root')).render(<App />);";
+        const transformed = Babel.transform(code, {
+          filename: "App.tsx",
+          presets: [["react", { runtime: "classic" }], "typescript"],
+        }).code;
+        new Function(transformed)();
+      })();
+    </script>
+  </body>
+</html>
