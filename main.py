@@ -1,3 +1,4 @@
+from compiler.icg import TACGenerator, format_quadruples, format_tac
 from compiler.lexer import Lexer
 from compiler.parser import (
     CLR1Parser,
@@ -61,6 +62,48 @@ INTEGER c = "hello";
 IF (a) {
     OUTPUT(a);
 }
+"""
+
+MM_ICG_SAMPLE = """
+INTEGER x = 10;
+INTEGER y = (x + 5) * 2;
+INTEGER arr[3] = {1, 2, 3};
+arr[1] = x + arr[0];
+
+FUNCTION INTEGER add(INTEGER a, INTEGER b) {
+    RETURN a + b;
+}
+
+INTEGER res = add(x, y);
+
+IF (x > 5) {
+    IF (y > 20) {
+        OUTPUT("Both");
+    } ELSE {
+        OUTPUT("Only x");
+    }
+} ELSE {
+    OUTPUT("Low");
+}
+
+SWITCH (x) {
+    CASE 10:
+        OUTPUT("Ten");
+    DEFAULT:
+        OUTPUT("Other");
+}
+
+FOR (INTEGER i = 0; i < 3; i = i + 1) {
+    OUTPUT(i);
+}
+
+WHILE (x > 0) {
+    x = x - 1;
+}
+
+DO {
+    x = x + 1;
+} WHILE (x < 5);
 """
 
 
@@ -225,6 +268,17 @@ def run_semantic_analysis():
         print(" ", err)
 
 
+def run_icg():
+    run_section("13. INTERMEDIATE CODE GENERATION - THREE-ADDRESS CODE (PHASE 5)")
+    ast = ASTBuilder(Lexer(MM_ICG_SAMPLE).get_tokens()).build()
+    tac_gen = TACGenerator()
+    instructions = tac_gen.generate(ast)
+    print("Generated Three-Address Code (TAC):")
+    print(format_tac(instructions))
+    print("\nQuadruples Table:")
+    print(format_quadruples(instructions))
+
+
 def run_all():
     run_lexer()
     run_recursive_descent()
@@ -236,6 +290,7 @@ def run_all():
     run_ast_and_dag()
     run_sdd_and_sdt()
     run_semantic_analysis()
+    run_icg()
 
 
 def main():
@@ -250,7 +305,8 @@ def main():
         "8": run_ast_and_dag,
         "9": run_sdd_and_sdt,
         "10": run_semantic_analysis,
-        "11": run_all,
+        "11": run_icg,
+        "12": run_all,
     }
 
     while True:
@@ -267,16 +323,17 @@ def main():
         print("  8.  AST & DAG Construction (Phase 4)")
         print("  9.  SDD / SDT: S-Attributed & L-Attributed (Phase 4)")
         print("  10. Symbol Table, Type Checking & Semantic Errors (Phase 4)")
-        print("  11. Run All Phases")
+        print("  11. Intermediate Code Generation: TAC (Phase 5)")
+        print("  12. Run All Phases")
         print("  0.  Exit")
 
-        choice = input("\nEnter your choice (0-11): ").strip()
+        choice = input("\nEnter your choice (0-12): ").strip()
         if choice == "0":
             print("Exiting.")
             break
         action = actions.get(choice)
         if action is None:
-            print("Invalid choice. Please enter a number between 0 and 11.")
+            print("Invalid choice. Please enter a number between 0 and 12.")
         else:
             action()
             try:
