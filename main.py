@@ -1,3 +1,9 @@
+from compiler.codegen import (
+    DAGCodeGenerator,
+    TargetCodeGenerator,
+    TargetSimulator,
+    format_target_code,
+)
 from compiler.icg import TACGenerator, format_quadruples, format_tac
 from compiler.lexer import Lexer
 from compiler.optimizer import CodeOptimizer
@@ -304,6 +310,35 @@ def run_optimization():
     print(opt.format_report(original, optimized, blocks, edges, report))
 
 
+def run_target_codegen():
+    run_section("15. TARGET CODE GENERATION & SIMULATOR (PHASE 7)")
+    # 1. DAG-based code generation demo
+    dag_ast = ASTBuilder(Lexer("INTEGER z = (a + b) * (a + b);").get_tokens()).build()
+    dag = DAGBuilder()
+    dag.build_expr(dag_ast.statements[0].init_expr)
+    dag_asm = DAGCodeGenerator().generate_from_dag(dag)
+    print("--- DAG-Based Target Code Generation for '(a + b) * (a + b)' ---")
+    print(format_target_code(dag_asm))
+
+    # 2. Full Optimized TAC -> Target Assembly + Register Allocation + Simulation
+    ast = ASTBuilder(Lexer(MM_OPT_SAMPLE).get_tokens()).build()
+    tac = TACGenerator().generate(ast)
+    _, opt_tac, _, _, _ = CodeOptimizer().optimize(tac)
+
+    cg = TargetCodeGenerator()
+    target_asm = cg.generate(opt_tac)
+    print("\n--- Register Allocation (R0..R3) ---")
+    print(cg.allocator.format_allocations())
+    print("\n--- Target Assembly & Instruction Costs ---")
+    print(format_target_code(target_asm))
+
+    sim = TargetSimulator()
+    outputs, regs, _ = sim.run(target_asm)
+    print("\n--- Simulated Target Execution Output ---")
+    print("  OUTPUT :", outputs)
+    print("  FINAL REGS:", regs)
+
+
 def run_all():
     run_lexer()
     run_recursive_descent()
@@ -317,6 +352,7 @@ def run_all():
     run_semantic_analysis()
     run_icg()
     run_optimization()
+    run_target_codegen()
 
 
 def main():
@@ -333,7 +369,8 @@ def main():
         "10": run_semantic_analysis,
         "11": run_icg,
         "12": run_optimization,
-        "13": run_all,
+        "13": run_target_codegen,
+        "14": run_all,
     }
 
     while True:
@@ -352,16 +389,17 @@ def main():
         print("  10. Symbol Table, Type Checking & Semantic Errors (Phase 4)")
         print("  11. Intermediate Code Generation: TAC (Phase 5)")
         print("  12. Code Optimization & CFG (Phase 6)")
-        print("  13. Run All Phases")
+        print("  13. Target Code Generation & Simulator (Phase 7)")
+        print("  14. Run All Phases")
         print("  0.  Exit")
 
-        choice = input("\nEnter your choice (0-13): ").strip()
+        choice = input("\nEnter your choice (0-14): ").strip()
         if choice == "0":
             print("Exiting.")
             break
         action = actions.get(choice)
         if action is None:
-            print("Invalid choice. Please enter a number between 0 and 13.")
+            print("Invalid choice. Please enter a number between 0 and 14.")
         else:
             action()
             try:
